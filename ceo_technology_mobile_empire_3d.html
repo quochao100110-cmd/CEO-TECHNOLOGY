@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEO TECHNOLOGY - Mobile Empire 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 15%, #e2e8f0 0%, #cbd5e1 45%, #94a3b8 100%);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+    .scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.2); border-radius: 999px; }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 0; }
+    #canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-wrap"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="liquid-glass rounded-full px-4 py-1.5 text-xs font-bold text-slate-900 shadow-lg"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="liquid-glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-black text-sm tracking-tight">CT</div>
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-blue-600">CEO TECHNOLOGY</div>
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+          <span id="hud-brand">Apex X1 Ultra</span>
+          <span class="text-slate-400">•</span>
+          <span id="hud-quarter">Q1 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Separate Revenue & Rating Cards -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div class="liquid-glass rounded-2xl px-3.5 py-2 text-right">
+        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Tổng doanh thu</div>
+        <div id="hud-revenue" class="text-sm font-black text-emerald-700">$0</div>
+      </div>
+      <div class="liquid-glass rounded-2xl px-3.5 py-2 text-right">
+        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Đánh giá người dùng</div>
+        <div id="hud-rating" class="text-sm font-black text-amber-600">★ 4.8</div>
+      </div>
+      <div class="liquid-glass rounded-2xl px-3.5 py-2 text-right hidden sm:block">
+        <div class="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">Ngân sách</div>
+        <div id="hud-cash" class="text-sm font-black text-slate-900">$1,250M</div>
+      </div>
+    </div>
+
+    <!-- Primary Actions -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-view-mode" type="button" class="liquid-glass hover:bg-white rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 transition">
+        Keynote 3D
+      </button>
+      <button id="btn-next-quarter" type="button" class="rounded-xl px-3.5 py-2 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white shadow transition">
+        Sang quý
+      </button>
+      <button id="btn-launch" type="button" class="rounded-xl px-3.5 py-2 text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow transition">
+        Ra mắt
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Compact KPI Strip -->
+  <aside class="fixed left-3 top-20 z-20 hidden lg:flex flex-col gap-2 w-48 pointer-events-auto">
+    <div class="liquid-glass rounded-2xl p-3 space-y-1.5 text-xs">
+      <div class="flex justify-between"><span class="text-slate-500 font-semibold">Điểm máy</span><span id="kpi-score" class="font-black text-slate-900">88/99</span></div>
+      <div class="flex justify-between"><span class="text-slate-500 font-semibold">AnTuTu</span><span id="kpi-antutu" class="font-black text-blue-700">1.45M</span></div>
+      <div class="flex justify-between"><span class="text-slate-500 font-semibold">Giá vốn</span><span id="kpi-cost" class="font-black text-slate-900">$420</span></div>
+      <div class="flex justify-between"><span class="text-slate-500 font-semibold">Tồn kho</span><span id="kpi-stock" class="font-black text-slate-900">0 máy</span></div>
+      <div class="flex justify-between"><span class="text-slate-500 font-semibold">Tinh thần HR</span><span id="kpi-morale" class="font-black text-emerald-700">90%</span></div>
+    </div>
+    <div class="liquid-glass rounded-2xl p-3 space-y-1.5 text-[11px]">
+      <div class="font-extrabold text-slate-800">Góc nhìn máy 3D</div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-cam="front" class="liquid-pill rounded-lg py-1 font-bold hover:bg-white">Mặt trước</button>
+        <button type="button" data-cam="back" class="liquid-pill rounded-lg py-1 font-bold hover:bg-white">Mặt sau</button>
+        <button type="button" data-cam="edge" class="liquid-pill rounded-lg py-1 font-bold hover:bg-white">Viền cong</button>
+        <button type="button" data-cam="stage" class="liquid-pill rounded-lg py-1 font-bold hover:bg-white">Sân khấu</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Control Drawer -->
+  <section class="fixed right-3 top-20 bottom-3 z-20 w-[min(94vw,390px)] liquid-glass rounded-3xl flex flex-col overflow-hidden pointer-events-auto">
+    <!-- Tabs -->
+    <div id="tab-bar" class="flex items-center gap-1 p-2 border-b border-white/60 overflow-x-auto scroll-thin text-[11px] font-extrabold shrink-0">
+      <button type="button" data-tab="screen" class="tab-btn px-2.5 py-1.5 rounded-xl bg-slate-900 text-white whitespace-nowrap">Màn hình</button>
+      <button type="button" data-tab="camera" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Camera</button>
+      <button type="button" data-tab="specs" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Cấu hình</button>
+      <button type="button" data-tab="partners" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Đối tác &amp; Phụ kiện</button>
+      <button type="button" data-tab="hr" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Nhân sự</button>
+      <button type="button" data-tab="news" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Tin tức</button>
+      <button type="button" data-tab="market" class="tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap">Thị trường</button>
+    </div>
+
+    <!-- Tab Panes -->
+    <div class="flex-1 overflow-y-auto scroll-thin p-3 space-y-3 text-xs">
+      <!-- 1. Screen -->
+      <section data-pane="screen" class="space-y-3">
+        <div class="liquid-pill rounded-2xl p-3 space-y-2.5">
+          <div class="font-extrabold text-slate-900">Tên máy &amp; Kiểu màn hình</div>
+          <input id="inp-model" type="text" class="w-full rounded-xl px-3 py-2 bg-white/90 border border-slate-200 font-bold text-slate-900" placeholder="Tên sản phẩm..." />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="scr-form" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="curved">Cong thác nước 3D</option>
+              <option value="flat">Phẳng cao cấp</option>
+            </select>
+            <select id="scr-res" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="2K+ QHD">2K+ QHD</option>
+              <option value="1.5K">1.5K AMOLED</option>
+              <option value="FHD+">FHD+ OLED</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="scr-cutout" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="island">Dynamic Island</option>
+              <option value="punch">Đục lỗ giữa</option>
+              <option value="drop">Giọt nước</option>
+            </select>
+            <select id="frame-mat" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="titanium">Khung Titanium</option>
+              <option value="steel">Thép không gỉ</option>
+              <option value="aluminum">Nhôm hàng không</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="liquid-pill rounded-2xl p-3 space-y-2.5">
+          <div class="font-extrabold text-slate-900">Viền &amp; Camera trước</div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+              <span>Độ mỏng viền xung quanh máy</span>
+              <span id="lbl-frame-bezel">1.4 mm</span>
+            </div>
+            <input id="frame-bezel-mm" type="range" min="0.8" max="3.0" step="0.1" value="1.4" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+              <span>Độ mỏng viền màn hình</span>
+              <span id="lbl-scr-bezel">1.2 mm</span>
+            </div>
+            <input id="scr-bezel-mm" type="range" min="0.6" max="2.8" step="0.1" value="1.2" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+              <span>Kích thước camera trước</span>
+              <span id="lbl-front-cam">1.00x</span>
+            </div>
+            <input id="front-cam-scale" type="range" min="0.65" max="1.45" step="0.05" value="1.0" class="w-full" />
+          </div>
+        </div>
+
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-slate-900">Hình nền mặt trước</span>
+            <label class="cursor-pointer rounded-lg bg-slate-900 text-white px-2.5 py-1 text-[10.5px] font-bold hover:bg-slate-800">
+              Tải ảnh lên
+              <input id="wallpaper-upload" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div id="wallpaper-grid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+      </section>
+
+      <!-- 2. Camera -->
+      <section data-pane="camera" class="hidden space-y-3">
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-slate-900">Cụm camera &amp; Bố cục</div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="cam-shape" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="square">Vuông bo góc</option>
+              <option value="circle">Đảo tròn lớn</option>
+              <option value="bar">Thanh ngang</option>
+            </select>
+            <select id="cam-pos" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="top-left">Góc trên trái</option>
+              <option value="center">Chính giữa</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <select id="cam-preset" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold text-[10.5px]">
+              <option value="Chính 200MP HP9">Chính 200MP HP9</option>
+              <option value="Chính 50MP 1&quot;">Chính 50MP 1"</option>
+              <option value="Góc rộng 50MP">Góc rộng 50MP</option>
+              <option value="TELE zoom quang học 3x">TELE zoom quang học 3x</option>
+              <option value="TELE tiềm vọng 5x">TELE tiềm vọng 5x</option>
+              <option value="TELE tiềm vọng 10x">TELE tiềm vọng 10x</option>
+              <option value="Macro 32MP">Macro 32MP</option>
+            </select>
+            <button id="btn-add-lens" type="button" class="py-2 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-bold transition">+ Thêm ống kính</button>
+          </div>
+        </div>
+        <div id="lens-list" class="space-y-1.5"></div>
+      </section>
+
+      <!-- 3. Specs & Production -->
+      <section data-pane="specs" class="hidden space-y-3">
+        <div class="liquid-pill rounded-2xl p-3 space-y-2.5">
+          <div class="font-extrabold text-slate-900">Vi xử lý &amp; OS</div>
+          <select id="soc-select" class="w-full rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold"></select>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="os-select" class="rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold">
+              <option value="ApexOS 4 AI">ApexOS 4 AI</option>
+              <option value="HyperCore Clean">HyperCore Clean</option>
+              <option value="StudioPro OS">StudioPro OS</option>
+            </select>
+            <label class="flex items-center gap-2 rounded-xl px-2.5 py-2 bg-white/90 border border-slate-200 font-semibold cursor-pointer">
+              <input id="gms-toggle" type="checkbox" class="rounded" />
+              <span>GMS đầy đủ</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="liquid-pill rounded-2xl p-3 space-y-2.5">
+          <div class="font-extrabold text-slate-900">Pin &amp; Sạc nhanh</div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold">
+              <span>Dung lượng pin</span>
+              <span id="lbl-battery">5500 mAh</span>
+            </div>
+            <input id="battery-mah" type="range" min="4000" max="7000" step="100" value="5500" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold">
+              <span>Công suất sạc</span>
+              <span id="lbl-charge">120W</span>
+            </div>
+            <input id="charge-w" type="range" min="25" max="240" step="5" value="120" class="w-full" />
+          </div>
+        </div>
+
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-slate-900">Sản xuất lô &amp; Định giá</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-500">Số lượng lô</label>
+              <input id="batch-qty" type="number" min="100" max="50000" step="100" value="2000" class="w-full rounded-xl px-2.5 py-1.5 bg-white/90 border border-slate-200 font-bold" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-500">Giá bán ($)</label>
+              <input id="sell-price" type="number" min="199" max="2499" step="10" value="999" class="w-full rounded-xl px-2.5 py-1.5 bg-white/90 border border-slate-200 font-bold" />
+            </div>
+          </div>
+          <button id="btn-produce" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition">
+            Sản xuất lô máy
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Partners & Accessories -->
+      <section data-pane="partners" class="hidden space-y-3">
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-slate-900">Đồng thương hiệu mặt lưng</div>
+          <div id="partner-logos" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-slate-900">Phụ kiện trang bị lên máy</div>
+          <div id="accessory-list" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- 5. HR -->
+      <section data-pane="hr" class="hidden space-y-3">
+        <div class="liquid-pill rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="font-extrabold text-slate-900">Ứng viên xin việc</div>
+            <div class="text-[10.5px] text-slate-500">Hồ sơ, kỹ năng &amp; lương/quý</div>
+          </div>
+          <button id="btn-find-cv" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-[11px]">Tìm CV mới</button>
+        </div>
+        <div id="candidate-list" class="space-y-2"></div>
+        <div class="liquid-pill rounded-2xl p-3 space-y-1.5">
+          <div class="font-extrabold text-slate-900">Nhân sự nòng cốt</div>
+          <div id="roster-list" class="space-y-1"></div>
+        </div>
+      </section>
+
+      <!-- 6. News -->
+      <section data-pane="news" class="hidden space-y-2">
+        <div class="liquid-pill rounded-2xl p-3">
+          <div class="font-extrabold text-slate-900">Thông báo ngành &amp; Hợp tác</div>
+          <div class="text-[10.5px] text-slate-500">Liên hệ trực tiếp các hãng ra mắt sản phẩm mới</div>
+        </div>
+        <div id="news-list" class="space-y-2"></div>
+      </section>
+
+      <!-- 7. Market -->
+      <section data-pane="market" class="hidden space-y-2">
+        <div class="liquid-pill rounded-2xl p-3 space-y-2">
+          <div class="font-extrabold text-slate-900">Bảng xếp hạng thị phần</div>
+          <div id="market-list" class="space-y-1.5"></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
+    <div class="liquid-glass rounded-3xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-black text-slate-900">Thông báo</h3>
+        <button id="modal-close" type="button" class="rounded-lg px-2 py-1 text-xs font-bold bg-slate-200 hover:bg-slate-300">Đóng</button>
+      </div>
+      <div id="modal-body" class="text-xs text-slate-700 space-y-2 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ceo_tech_mobile_empire_v1';
+
+    const SOC_CATALOG = [
+      { id: 'snap-8e', name: 'Snapdragon 8 Elite Gen 5', cost: 185, score: 26, antutu: 2450000 },
+      { id: 'dim-9400', name: 'Dimensity 9400 Pro', cost: 165, score: 24, antutu: 2320000 },
+      { id: 'apex-s1', name: 'Apex Silicon S1 Ultra', cost: 150, score: 23, antutu: 2210000 }
+    ];
+
+    const CAMERA_SPECS = {
+      'Chính 200MP HP9': { cost: 88, score: 8, ringColor: 0x38bdf8, radius: 0.17 },
+      'Chính 50MP 1"': { cost: 64, score: 6, ringColor: 0x60a5fa, radius: 0.155 },
+      'Góc rộng 50MP': { cost: 42, score: 4, ringColor: 0x94a3b8, radius: 0.135 },
+      'TELE zoom quang học 3x': { cost: 52, score: 5, ringColor: 0xf59e0b, radius: 0.14 },
+      'TELE tiềm vọng 5x': { cost: 74, score: 7, ringColor: 0x22d3ee, radius: 0.15 },
+      'TELE tiềm vọng 10x': { cost: 92, score: 9, ringColor: 0xa855f7, radius: 0.16 },
+      'Macro 32MP': { cost: 28, score: 2, ringColor: 0x34d399, radius: 0.125 }
+    };
+
+    const PARTNER_LOGOS = [
+      { id: 'ZEISS', label: 'ZEISS', bonus: 5 },
+      { id: 'HASSELBLAD', label: 'HASSELBLAD', bonus: 5 },
+      { id: 'LEICA', label: 'LEICA', bonus: 6 },
+      { id: 'SONY', label: 'SONY', bonus: 4 },
+      { id: 'ARRI', label: 'ARRI', bonus: 6 }
+    ];
+
+    const ACCESSORY_TABLE = [
+      { id: 'magsafe', name: 'Vòng từ MagSafe Qi2', cost: 24, score: 2 },
+      { id: 'vc', name: 'Buồng hơi VC Titan', cost: 36, score: 3 },
+      { id: 'stylus', name: 'Bút AI Stylus', cost: 45, score: 3 },
+      { id: 'uwb', name: 'Spatial Audio UWB', cost: 32, score: 2 }
+    ];
+
+    const WALLPAPERS = [
+      { id: 'aurora', name: 'Aurora', c1: '#0f172a', c2: '#2563eb', c3: '#38bdf8' },
+      { id: 'sunset', name: 'Sunset', c1: '#311042', c2: '#e11d48', c3: '#fb923c' },
+      { id: 'emerald', name: 'Emerald', c1: '#06281e', c2: '#059669', c3: '#34d399' },
+      { id: 'obsidian', name: 'Obsidian', c1: '#09090b', c2: '#27272a', c3: '#a1a1aa' }
+    ];
+
+    const CANDIDATE_POOL = [
+      { name: 'Nguyễn Minh Khôi', role: 'Kỹ sư SoC & Nhiệt', skill: 92, salary: 42, bio: '8 năm tối ưu wafer 3nm & tản nhiệt buồng hơi.' },
+      { name: 'Trần Thu Hà', role: 'Trưởng nhóm Quang học', skill: 89, salary: 38, bio: 'Chuyên gia lăng kính tiềm vọng & thuật toán HDR.' },
+      { name: 'Lê Hoàng Nam', role: 'Kiến trúc sư OS AI', skill: 86, salary: 35, bio: 'Phát triển mô hình suy luận on-device độ trễ thấp.' },
+      { name: 'Phạm Gia Bảo', role: 'Giám đốc Keynote & PR', skill: 84, salary: 30, bio: 'Dẫn dắt các sự kiện ra mắt toàn cầu & đối tác bán lẻ.' }
+    ];
+
+    const INITIAL_NEWS = [
+      { id: 'n1', brand: 'Snapdragon', title: 'Ra mắt nền tảng 8 Elite Gen 5 hỗ trợ ray-tracing 120fps', deal: 'Giảm 12% chi phí wafer cho lô đầu' },
+      { id: 'n2', brand: 'Sony', title: 'Công bố cảm biến LYT-900 thế hệ mới cho flagship', deal: 'Ưu tiên phân bổ cảm biến 1 inch' },
+      { id: 'n3', brand: 'LEICA', title: 'Mở rộng chương trình hiệu chỉnh màu điện ảnh', deal: 'Hỗ trợ LUT độc quyền trên sân khấu' }
+    ];
+
+    const game = {
+      modelName: 'Apex X1 Ultra',
+      quarter: 1,
+      year: 2026,
+      cash: 1250,
+      revenue: 0,
+      rating: 4.8,
+      stock: 0,
+      sellPrice: 999,
+      batchQty: 2000,
+      socId: 'snap-8e',
+      os: 'ApexOS 4 AI',
+      gms: true,
+      batteryMah: 5500,
+      chargeW: 120,
+      frameMat: 'titanium',
+      partnerLogo: 'ZEISS',
+      coopBonus: 0,
+      skill: 85,
+      morale: 90,
+      screen: {
+        form: 'curved',
+        res: '2K+ QHD',
+        cutout: 'island',
+        frameBezelMm: 1.4,
+        screenBezelMm: 1.2,
+        frontCamScale: 1.0,
+        wallpaperId: 'aurora',
+        customWallpaperUrl: ''
+      },
+      camera: {
+        shape: 'square',
+        pos: 'top-left',
+        lenses: ['Chính 200MP HP9', 'Góc rộng 50MP', 'TELE zoom quang học 3x', 'TELE tiềm vọng 5x']
+      },
+      accessories: ['magsafe', 'vc'],
+      candidates: CANDIDATE_POOL.slice(0, 3),
+      roster: [
+        { name: 'Đặng Quốc Anh', role: 'CTO Phần cứng', skill: 90, salary: 40 }
+      ],
+      newsFeed: [...INITIAL_NEWS],
+      partnerships: []
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.firstElementChild.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.remove('hidden');
+      bd.classList.add('flex');
+    }
+
+    function closeModal() {
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.add('hidden');
+      bd.classList.remove('flex');
+    }
+
+    function saveGameState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+      } catch (_) {}
+    }
+
+    function loadGameState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.assign(game, parsed);
+        game.screen = Object.assign({
+          form: 'curved', res: '2K+ QHD', cutout: 'island',
+          frameBezelMm: 1.4, screenBezelMm: 1.2, frontCamScale: 1.0,
+          wallpaperId: 'aurora', customWallpaperUrl: ''
+        }, parsed.screen || {});
+        game.camera = Object.assign({
+          shape: 'square', pos: 'top-left',
+          lenses: ['Chính 200MP HP9', 'Góc rộng 50MP', 'TELE tiềm vọng 5x']
+        }, parsed.camera || {});
+      } catch (_) {}
+    }
+
+    function computeMetrics() {
+      const soc = SOC_CATALOG.find(s => s.id === game.socId) || SOC_CATALOG[0];
+      const logo = PARTNER_LOGOS.find(p => p.id === game.partnerLogo) || PARTNER_LOGOS[0];
+      const scrCost = game.screen.res === '2K+ QHD' ? 110 : game.screen.res === '1.5K' ? 78 : 55;
+      const camCost = game.camera.lenses.reduce((acc, lens) => acc + (CAMERA_SPECS[lens]?.cost || 42), 0);
+      const camScore = game.camera.lenses.reduce((acc, lens) => acc + (CAMERA_SPECS[lens]?.score || 4), 0);
+      const batCost = Math.round((game.batteryMah - 4000) * 0.015) + Math.round(game.chargeW * 0.14);
+      const matCost = game.frameMat === 'titanium' ? 75 : game.frameMat === 'steel' ? 52 : 34;
+      const osCost = game.os === 'ApexOS 4 AI' ? 40 : 25;
+      const osScore = game.os === 'ApexOS 4 AI' ? 7 : 5;
+      const accCost = game.accessories.reduce((sum, id) => sum + (ACCESSORY_TABLE.find(a => a.id === id)?.cost || 0), 0);
+      const accScore = game.accessories.reduce((sum, id) => sum + (ACCESSORY_TABLE.find(a => a.id === id)?.score || 0), 0);
+      const cost = soc.cost + scrCost + camCost + batCost + matCost + osCost + accCost + (game.gms ? 18 : 0);
+      const score = Math.min(99, Math.round(
+        soc.score + camScore + osScore + accScore + logo.bonus +
+        (game.screen.form === 'curved' ? 4 : 2) +
+        (game.skill * 0.16) + (game.coopBonus || 0)
+      ));
+      return { cost, score, antutu: soc.antutu + score * 4500 };
+    }
+
+    // --- Three.js Scene ---
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(2.4, 0.5, 5.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.1, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(4, 6, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    rimLight.position.set(-5, -2, -4);
+    scene.add(rimLight);
+
+    const phoneGroup = new THREE.Group();
+    scene.add(phoneGroup);
+
+    // Keynote Auditorium Group (hidden during normal 3D design view)
+    const auditoriumGroup = new THREE.Group();
+    auditoriumGroup.visible = false;
+    scene.add(auditoriumGroup);
+
+    let stageCanvas, stageCtx, stageTex;
+    function buildAuditorium() {
+      const stageFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(11, 0.35, 5.5),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      stageFloor.position.set(0, -2.0, -3.5);
+      auditoriumGroup.add(stageFloor);
+
+      stageCanvas = document.createElement('canvas');
+      stageCanvas.width = 1024;
+      stageCanvas.height = 512;
+      stageCtx = stageCanvas.getContext('2d');
+      stageTex = new THREE.CanvasTexture(stageCanvas);
+
+      const stageBoard = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 3.4),
+        new THREE.MeshBasicMaterial({ map: stageTex })
+      );
+      stageBoard.position.set(0, 0.65, -5.8);
+      auditoriumGroup.add(stageBoard);
+
+      // Audience rows seated behind camera looking toward stage
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+      for (let r = 0; r < 3; r++) {
+        for (let c = -4; c <= 4; c++) {
+          const x = c * 1.15;
+          const z = 5.6 + r * 1.25;
+          const y = -1.6 + r * 0.22;
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.7, 0.55), seatMat);
+          seat.position.set(x, y, z);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), headMat);
+          head.position.set(x, y + 0.62, z);
+          auditoriumGroup.add(seat, head);
+        }
+      }
+    }
+    buildAuditorium();
+
+    function updateStageSpecScreen() {
+      if (!stageCtx || !stageTex) return;
+      const m = computeMetrics();
+      const ctx = stageCtx;
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, 1024, 512);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText(`CEO TECHNOLOGY  •  ${game.modelName.toUpperCase()}`, 54, 76);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 28px Inter, sans-serif';
+      const lines = [
+        `Màn hình: ${game.screen.form === 'curved' ? 'Cong thác nước' : 'Phẳng'} ${game.screen.res} • Viền ${game.screen.frameBezelMm}mm`,
+        `Camera: ${game.camera.lenses.join(' + ')}`,
+        `Hiệu năng: Điểm ${m.score}/99 • AnTuTu ${(m.antutu / 1e6).toFixed(2)}M`,
+        `Pin & Sạc: ${game.batteryMah} mAh • ${game.chargeW}W • Phụ kiện: ${game.accessories.length}`,
+        `Đồng thương hiệu: ${game.partnerLogo} • Giá bán: $${game.sellPrice}`
+      ];
+      lines.forEach((line, idx) => ctx.fillText(line, 54, 152 + idx * 62));
+      stageTex.needsUpdate = true;
+    }
+
+    function createWallpaperTexture(callback) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      const wp = WALLPAPERS.find(w => w.id === game.screen.wallpaperId) || WALLPAPERS[0];
+
+      const drawGrad = () => {
+        const g = ctx.createLinearGradient(0, 0, 512, 1024);
+        g.addColorStop(0, wp.c1);
+        g.addColorStop(0.55, wp.c2);
+        g.addColorStop(1, wp.c3);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 1024);
+
+        // Front cutout overlay
+        const scale = game.screen.frontCamScale || 1;
+        ctx.fillStyle = '#05070d';
+        if (game.screen.cutout === 'island') {
+          const w = 156 * scale, h = 42 * Math.min(1.25, Math.max(0.85, scale));
+          ctx.beginPath();
+          ctx.roundRect(256 - w / 2, 36, w, h, h / 2);
+          ctx.fill();
+        } else if (game.screen.cutout === 'punch') {
+          ctx.beginPath();
+          ctx.arc(256, 56, 18 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(256, 42, 22 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        callback(new THREE.CanvasTexture(canvas));
+      };
+
+      if (game.screen.customWallpaperUrl) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, 512, 1024);
+          drawGradOverlays(ctx);
+          callback(new THREE.CanvasTexture(canvas));
+        };
+        img.onerror = drawGrad;
+        img.src = game.screen.customWallpaperUrl;
+      } else {
+        drawGrad();
+      }
+    }
+
+    function drawGradOverlays(ctx) {
+      const scale = game.screen.frontCamScale || 1;
+      ctx.fillStyle = '#05070d';
+      if (game.screen.cutout === 'island') {
+        const w = 156 * scale, h = 42 * Math.min(1.25, Math.max(0.85, scale));
+        ctx.beginPath();
+        ctx.roundRect(256 - w / 2, 36, w, h, h / 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(256, 54, 18 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function rebuildPhone3D() {
+      while (phoneGroup.children.length) {
+        phoneGroup.remove(phoneGroup.children[0]);
+      }
+
+      const w = 1.66;
+      const h = 3.42;
+      const d = 0.22 + (game.frameMat === 'titanium' ? 0.02 : 0);
+      const frameColor = game.frameMat === 'titanium' ? 0x94a3b8 : game.frameMat === 'steel' ? 0xcbd5e1 : 0x475569;
+
+      // Chassis
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: frameColor, metalness: 0.82, roughness: 0.22 })
+      );
+      phoneGroup.add(body);
+
+      // Waterfall curved front screen geometry
+      const segX = 36;
+      const screenGeo = new THREE.PlaneGeometry(w - game.screen.frameBezelMm * 0.04, h - 0.14, segX, 1);
+      const pos = screenGeo.attributes.position;
+      const curveStrength = game.screen.form === 'curved' ? 0.22 : 0.0;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const normX = x / (w * 0.5);
+        const bend = Math.pow(Math.abs(normX), 2.4) * curveStrength;
+        pos.setZ(i, -bend);
+      }
+      screenGeo.computeVertexNormals();
+
+      createWallpaperTexture((tex) => {
+        const scrMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.14,
+          metalness: 0.08,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: tex,
+          emissiveIntensity: 0.28
+        });
+        const scrMesh = new THREE.Mesh(screenGeo, scrMat);
+        scrMesh.position.set(0, 0, d / 2 + 0.015);
+        phoneGroup.add(scrMesh);
+      });
+
+      // Camera island on back (-Z)
+      const ix = game.camera.pos === 'center' ? 0 : -0.34;
+      const islandW = game.camera.shape === 'bar' ? 1.48 : 0.82;
+      const islandH = game.camera.shape === 'bar' ? 0.54 : 0.92;
+      const island = new THREE.Mesh(
+        new THREE.BoxGeometry(islandW, islandH, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
+      );
+      island.position.set(ix, 1.25, -d / 2 - 0.045);
+      phoneGroup.add(island);
+
+      // Lenses (non-overlapping circular & periscope)
+      const lensCount = Math.min(5, game.camera.lenses.length);
+      for (let i = 0; i < lensCount; i++) {
+        const lensName = game.camera.lenses[i] || '';
+        const spec = CAMERA_SPECS[lensName] || { ringColor: 0x38bdf8, radius: 0.14 };
+        const isPeriscope = lensName.includes('tiềm vọng');
+        const lx = game.camera.shape === 'bar'
+          ? (i - (lensCount - 1) / 2) * 0.34
+          : ix + (i % 2 === 0 ? -0.23 : 0.23);
+        const ly = game.camera.shape === 'bar'
+          ? 1.25
+          : 1.25 + (i < 2 ? 0.22 : i < 4 ? -0.22 : 0);
+
+        if (isPeriscope) {
+          const housing = new THREE.Mesh(
+            new THREE.BoxGeometry(spec.radius * 2.15, spec.radius * 1.48, 0.055),
+            new THREE.MeshStandardMaterial({ color: spec.ringColor, metalness: 0.65, roughness: 0.28 })
+          );
+          housing.position.set(lx, ly, -d / 2 - 0.105);
+
+          const bodyLens = new THREE.Mesh(
+            new THREE.BoxGeometry(spec.radius * 1.94, spec.radius * 1.26, 0.062),
+            new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.9, roughness: 0.1 })
+          );
+          bodyLens.position.set(lx, ly, -d / 2 - 0.112);
+
+          const prism = new THREE.Mesh(
+            new THREE.BoxGeometry(spec.radius * 1.38, spec.radius * 0.86, 0.016),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.96, roughness: 0.04 })
+          );
+          prism.position.set(lx, ly, -d / 2 - 0.148);
+          phoneGroup.add(housing, bodyLens, prism);
+        } else {
+          const lens = new THREE.Mesh(
+            new THREE.CylinderGeometry(spec.radius, spec.radius, 0.072, 28),
+            new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.92, roughness: 0.08 })
+          );
+          lens.rotation.x = Math.PI / 2;
+          lens.position.set(lx, ly, -d / 2 - 0.09);
+
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(spec.radius * 0.95, 0.013, 12, 28),
+            new THREE.MeshStandardMaterial({ color: spec.ringColor, metalness: 0.7, roughness: 0.25 })
+          );
+          ring.position.set(lx, ly, -d / 2 - 0.125);
+          phoneGroup.add(lens, ring);
+        }
+      }
+
+      // Partner co-branding badge on back
+      const badgeCanvas = document.createElement('canvas');
+      badgeCanvas.width = 256;
+      badgeCanvas.height = 64;
+      const bctx = badgeCanvas.getContext('2d');
+      bctx.fillStyle = '#0f172a';
+      bctx.fillRect(0, 0, 256, 64);
+      bctx.fillStyle = '#f8fafc';
+      bctx.font = '800 28px Inter, sans-serif';
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText(game.partnerLogo, 128, 34);
+      const badge = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.85, 0.22),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(badgeCanvas) })
+      );
+      badge.rotation.y = Math.PI;
+      badge.position.set(0, -0.95, -d / 2 - 0.008);
+      phoneGroup.add(badge);
+
+      updateStageSpecScreen();
+    }
+
+    function renderAll() {
+      try {
+        const m = computeMetrics();
+        document.getElementById('hud-brand').textContent = game.modelName;
+        document.getElementById('hud-quarter').textContent = `Q${game.quarter} ${game.year}`;
+        document.getElementById('hud-revenue').textContent = `$${game.revenue.toLocaleString()}M`;
+        document.getElementById('hud-rating').textContent = `★ ${game.rating.toFixed(1)}`;
+        document.getElementById('hud-cash').textContent = `$${game.cash.toLocaleString()}M`;
+
+        document.getElementById('kpi-score').textContent = `${m.score}/99`;
+        document.getElementById('kpi-antutu').textContent = `${(m.antutu / 1e6).toFixed(2)}M`;
+        document.getElementById('kpi-cost').textContent = `$${m.cost}`;
+        document.getElementById('kpi-stock').textContent = `${game.stock.toLocaleString()} máy`;
+        document.getElementById('kpi-morale').textContent = `${game.morale}%`;
+
+        // Screen controls
+        document.getElementById('inp-model').value = game.modelName;
+        document.getElementById('scr-form').value = game.screen.form;
+        document.getElementById('scr-res').value = game.screen.res;
+        document.getElementById('scr-cutout').value = game.screen.cutout;
+        document.getElementById('frame-mat').value = game.frameMat;
+        document.getElementById('frame-bezel-mm').value = game.screen.frameBezelMm;
+        document.getElementById('scr-bezel-mm').value = game.screen.screenBezelMm;
+        document.getElementById('front-cam-scale').value = game.screen.frontCamScale;
+        document.getElementById('lbl-frame-bezel').textContent = `${game.screen.frameBezelMm.toFixed(1)} mm`;
+        document.getElementById('lbl-scr-bezel').textContent = `${game.screen.screenBezelMm.toFixed(1)} mm`;
+        document.getElementById('lbl-front-cam').textContent = `${game.screen.frontCamScale.toFixed(2)}x`;
+
+        document.getElementById('wallpaper-grid').innerHTML = WALLPAPERS.map(w => `
+          <button type="button" data-wp="${w.id}" class="h-11 rounded-xl border-2 ${game.screen.wallpaperId === w.id ? 'border-blue-600' : 'border-white/70'} text-[9.5px] font-extrabold text-white" style="background:linear-gradient(135deg,${w.c1},${w.c2},${w.c3})">${w.name}</button>
+        `).join('');
+        document.querySelectorAll('[data-wp]').forEach(btn => {
+          btn.onclick = () => {
+            game.screen.wallpaperId = btn.dataset.wp;
+            game.screen.customWallpaperUrl = '';
+            rebuildPhone3D(); renderAll(); saveGameState();
+          };
+        });
+
+        // Camera list
+        document.getElementById('cam-shape').value = game.camera.shape;
+        document.getElementById('cam-pos').value = game.camera.pos;
+        document.getElementById('lens-list').innerHTML = game.camera.lenses.map((l, i) => {
+          const spec = CAMERA_SPECS[l] || { cost: 42, score: 4 };
+          return `
+            <div class="liquid-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[10.5px]">
+              <div>
+                <div class="font-bold text-slate-900">${l}</div>
+                <div class="text-[9.5px] text-slate-500">+$${spec.cost} • +${spec.score}đ</div>
+              </div>
+              ${game.camera.lenses.length > 1 ? `<button type="button" data-rmlens="${i}" class="text-rose-600 font-bold">Xóa</button>` : ''}
+            </div>
+          `;
+        }).join('');
+        document.querySelectorAll('[data-rmlens]').forEach(b => {
+          b.onclick = () => {
+            game.camera.lenses.splice(parseInt(b.dataset.rmlens, 10), 1);
+            rebuildPhone3D(); renderAll(); saveGameState();
+          };
+        });
+
+        // Specs
+        document.getElementById('soc-select').innerHTML = SOC_CATALOG.map(s =>
+          `<option value="${s.id}" ${game.socId === s.id ? 'selected' : ''}>${s.name} ($${s.cost})</option>`
+        ).join('');
+        document.getElementById('os-select').value = game.os;
+        document.getElementById('gms-toggle').checked = game.gms;
+        document.getElementById('battery-mah').value = game.batteryMah;
+        document.getElementById('charge-w').value = game.chargeW;
+        document.getElementById('lbl-battery').textContent = `${game.batteryMah} mAh`;
+        document.getElementById('lbl-charge').textContent = `${game.chargeW}W`;
+        document.getElementById('batch-qty').value = game.batchQty;
+        document.getElementById('sell-price').value = game.sellPrice;
+
+        // Partners & Accessories
+        document.getElementById('partner-logos').innerHTML = PARTNER_LOGOS.map(p => `
+          <button type="button" data-logo="${p.id}" class="py-2 px-1.5 rounded-xl font-black text-[10px] border ${game.partnerLogo === p.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white/80 text-slate-800 border-slate-200'}">${p.label}</button>
+        `).join('');
+        document.querySelectorAll('[data-logo]').forEach(b => {
+          b.onclick = () => { game.partnerLogo = b.dataset.logo; rebuildPhone3D(); renderAll(); saveGameState(); };
+        });
+
+        document.getElementById('accessory-list').innerHTML = ACCESSORY_TABLE.map(a => {
+          const equipped = game.accessories.includes(a.id);
+          return `
+            <div class="flex items-center justify-between bg-white/80 rounded-xl px-2.5 py-2 border border-slate-200">
+              <div>
+                <div class="font-bold text-slate-900">${a.name}</div>
+                <div class="text-[9.5px] text-slate-500">+$${a.cost} • +${a.score}đ</div>
+              </div>
+              <button type="button" data-acc="${a.id}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${equipped ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}">${equipped ? 'Đang gắn' : 'Trang bị'}</button>
+            </div>
+          `;
+        }).join('');
+        document.querySelectorAll('[data-acc]').forEach(b => {
+          b.onclick = () => {
+            const id = b.dataset.acc;
+            if (game.accessories.includes(id)) {
+              game.accessories = game.accessories.filter(x => x !== id);
+              showToast('Đã tháo phụ kiện');
+            } else {
+              game.accessories.push(id);
+              showToast('Đã trang bị phụ kiện');
+            }
+            renderAll(); saveGameState();
+          };
+        });
+
+        // HR
+        document.getElementById('candidate-list').innerHTML = game.candidates.map((c, idx) => `
+          <div class="liquid-pill rounded-2xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-slate-900">${c.name}</div>
+              <span class="text-[10px] font-bold text-blue-700">Skill ${c.skill}</span>
+            </div>
+            <div class="text-[10px] font-semibold text-slate-600">${c.role} • $${c.salary}M/quý</div>
+            <div class="text-[10px] text-slate-500">${c.bio}</div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" data-hire="${idx}" class="flex-1 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">Nhận vào làm</button>
+              <button type="button" data-reject="${idx}" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px]">Từ chối</button>
+            </div>
+          </div>
+        `).join('') || '<div class="text-[11px] text-slate-500 text-center py-3">Chưa có ứng viên mới</div>';
+
+        document.querySelectorAll('[data-hire]').forEach(b => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.hire, 10);
+            const c = game.candidates.splice(idx, 1)[0];
+            game.roster.push(c);
+            game.skill = Math.min(99, game.skill + 2);
+            game.morale = Math.min(100, game.morale + 3);
+            showToast(`Đã tuyển ${c.name}`);
+            renderAll(); saveGameState();
+          };
+        });
+        document.querySelectorAll('[data-reject]').forEach(b => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.reject, 10);
+            const c = game.candidates.splice(idx, 1)[0];
+            showToast(`Đã từ chối hồ sơ ${c.name}`);
+            renderAll(); saveGameState();
+          };
+        });
+
+        document.getElementById('roster-list').innerHTML = game.roster.map(r =>
+          `<div class="flex justify-between text-[10.5px] bg-white/75 rounded-lg px-2.5 py-1.5"><span class="font-bold">${r.name}</span><span class="text-slate-500">${r.role}</span></div>`
+        ).join('');
+
+        // News
+        document.getElementById('news-list').innerHTML = game.newsFeed.map(n => `
+          <div class="liquid-pill rounded-2xl p-3 space-y-1.5">
+            <div class="text-[10px] font-black text-blue-600 uppercase">${n.brand}</div>
+            <div class="font-bold text-slate-900">${n.title}</div>
+            <div class="text-[10px] text-slate-500">${n.deal}</div>
+            <button type="button" data-collab="${n.brand}" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[10px]">Liên hệ hợp tác</button>
+          </div>
+        `).join('');
+        document.querySelectorAll('[data-collab]').forEach(b => {
+          b.onclick = () => {
+            const brand = b.dataset.collab;
+            if (!game.partnerships.includes(brand)) {
+              game.partnerships.push(brand);
+              game.coopBonus = (game.coopBonus || 0) + 2;
+              showToast(`Đã ký hợp tác với ${brand}`);
+            }
+            openModal(`Hợp tác ${brand}`, `<p>Đội ngũ CEO TECHNOLOGY đã thiết lập kênh hợp tác chiến lược với <b>${brand}</b>. Điểm đánh giá sản phẩm được cộng thêm <b>+2</b>.</p>`);
+            renderAll(); saveGameState();
+          };
+        });
+
+        // Market
+        const leaders = [
+          { name: 'CEO TECHNOLOGY', share: Math.min(42, 18 + Math.round(game.revenue / 180)) },
+          { name: 'Galaxy Horizon', share: 24 },
+          { name: 'Aether Mobile', share: 21 },
+          { name: 'Nova Pulse', share: 13 }
+        ];
+        document.getElementById('market-list').innerHTML = leaders.map(l => `
+          <div class="flex items-center justify-between bg-white/80 rounded-xl px-3 py-2 text-[11px]">
+            <span class="font-extrabold text-slate-900">${l.name}</span>
+            <span class="font-bold text-blue-700">${l.share}%</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('renderAll error:', err);
+      }
+    }
+
+    // --- Event Wiring ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-2.5 py-1.5 rounded-xl text-slate-700 hover:bg-white/70 whitespace-nowrap');
+        btn.className = 'tab-btn px-2.5 py-1.5 rounded-xl bg-slate-900 text-white whitespace-nowrap';
+        const target = btn.dataset.tab;
+        document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== target));
+      };
+    });
+
+    document.getElementById('inp-model').oninput = e => { game.modelName = e.target.value || 'Apex X1'; renderAll(); };
+    document.getElementById('scr-form').onchange = e => { game.screen.form = e.target.value; rebuildPhone3D(); renderAll(); saveGameState(); };
+    document.getElementById('scr-res').onchange = e => { game.screen.res = e.target.value; renderAll(); saveGameState(); };
+    document.getElementById('scr-cutout').onchange = e => { game.screen.cutout = e.target.value; rebuildPhone3D(); saveGameState(); };
+    document.getElementById('frame-mat').onchange = e => { game.frameMat = e.target.value; rebuildPhone3D(); renderAll(); saveGameState(); };
+
+    document.getElementById('frame-bezel-mm').oninput = e => {
+      game.screen.frameBezelMm = parseFloat(e.target.value);
+      rebuildPhone3D(); renderAll();
+    };
+    document.getElementById('scr-bezel-mm').oninput = e => {
+      game.screen.screenBezelMm = parseFloat(e.target.value);
+      rebuildPhone3D(); renderAll();
+    };
+    document.getElementById('front-cam-scale').oninput = e => {
+      game.screen.frontCamScale = parseFloat(e.target.value);
+      rebuildPhone3D(); renderAll();
+    };
+
+    document.getElementById('wallpaper-upload').onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        game.screen.customWallpaperUrl = ev.target.result;
+        rebuildPhone3D(); saveGameState();
+        showToast('Đã tải hình nền mặt trước');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById('cam-shape').onchange = e => { game.camera.shape = e.target.value; rebuildPhone3D(); renderAll(); saveGameState(); };
+    document.getElementById('cam-pos').onchange = e => { game.camera.pos = e.target.value; rebuildPhone3D(); renderAll(); saveGameState(); };
+    document.getElementById('btn-add-lens').onclick = () => {
+      const lensName = document.getElementById('cam-preset').value;
+      if (game.camera.lenses.length >= 5) return showToast('Tối đa 5 ống kính trên 1 máy');
+      if (game.camera.lenses.filter(item => item === lensName).length >= 2) {
+        return showToast('Mỗi loại ống kính chỉ nên lắp tối đa 2 cảm biến');
+      }
+      game.camera.lenses.push(lensName);
+      showToast(`Đã thêm ${lensName}`);
+      rebuildPhone3D(); renderAll(); saveGameState();
+    };
+
+    document.getElementById('soc-select').onchange = e => { game.socId = e.target.value; rebuildPhone3D(); renderAll(); saveGameState(); };
+    document.getElementById('os-select').onchange = e => { game.os = e.target.value; renderAll(); saveGameState(); };
+    document.getElementById('gms-toggle').onchange = e => { game.gms = e.target.checked; renderAll(); saveGameState(); };
+    document.getElementById('battery-mah').oninput = e => { game.batteryMah = parseInt(e.target.value, 10); renderAll(); };
+    document.getElementById('charge-w').oninput = e => { game.chargeW = parseInt(e.target.value, 10); renderAll(); };
+    document.getElementById('batch-qty').onchange = e => { game.batchQty = Math.max(100, parseInt(e.target.value, 10) || 1000); };
+    document.getElementById('sell-price').onchange = e => { game.sellPrice = Math.max(199, parseInt(e.target.value, 10) || 799); };
+
+    document.getElementById('btn-produce').onclick = () => {
+      const m = computeMetrics();
+      const totalCost = Math.round((m.cost * game.batchQty) / 1000);
+      if (game.cash < totalCost) return showToast('Không đủ ngân sách sản xuất lô');
+      game.cash -= totalCost;
+      game.stock += game.batchQty;
+      showToast(`Đã sản xuất ${game.batchQty.toLocaleString()} máy`);
+      renderAll(); saveGameState();
+    };
+
+    document.getElementById('btn-find-cv').onclick = () => {
+      const pick = CANDIDATE_POOL[Math.floor(Math.random() * CANDIDATE_POOL.length)];
+      game.candidates.unshift({ ...pick, name: `${pick.name} #${Math.floor(10 + Math.random() * 89)}` });
+      if (game.candidates.length > 5) game.candidates.pop();
+      showToast('Đã cập nhật hồ sơ ứng viên mới');
+      renderAll(); saveGameState();
+    };
+
+    document.getElementById('btn-next-quarter').onclick = () => {
+      game.quarter += 1;
+      if (game.quarter > 4) { game.quarter = 1; game.year += 1; }
+      const payroll = game.roster.reduce((s, r) => s + (r.salary || 25), 0);
+      const sold = Math.min(game.stock, Math.round(800 + Math.random() * 1400));
+      const earned = Math.round((sold * game.sellPrice) / 10000);
+      game.stock -= sold;
+      game.revenue += earned;
+      game.cash = Math.max(0, game.cash + earned - Math.round(payroll / 10));
+      game.newsFeed.unshift({
+        id: `n-${Date.now()}`,
+        brand: ['Snapdragon', 'MediaTek', 'Sony', 'Samsung'][game.quarter % 4],
+        title: `Bản tin Q${game.quarter} ${game.year}: Nâng cấp chuỗi cung ứng linh kiện`,
+        deal: 'Mở gói ưu đãi hợp tác theo quý'
+      });
+      if (game.newsFeed.length > 6) game.newsFeed.pop();
+      showToast(`Sang Q${game.quarter} ${game.year} • Bán ${sold} máy`);
+      renderAll(); saveGameState();
+    };
+
+    document.getElementById('btn-view-mode').onclick = () => {
+      auditoriumGroup.visible = !auditoriumGroup.visible;
+      if (auditoriumGroup.visible) {
+        updateStageSpecScreen();
+        camera.position.set(0, 0.35, 3.6);
+        controls.target.set(0, 0.25, -2.5);
+        showToast('Đã mở phòng Keynote 3D');
+      } else {
+        camera.position.set(2.4, 0.5, 5.2);
+        controls.target.set(0, 0.1, 0);
+        showToast('Đã về góc nhìn máy 3D');
+      }
+    };
+
+    document.getElementById('btn-launch').addEventListener('click', () => {
+      const m = computeMetrics();
+      auditoriumGroup.visible = true;
+      updateStageSpecScreen();
+      camera.position.set(0, 0.35, 3.6);
+      controls.target.set(0, 0.25, -2.5);
+      openModal(
+        `Keynote Ra mắt: ${game.modelName}`,
+        `<p>Khán giả đang theo dõi màn hình thông số trực tiếp trên sân khấu.</p>
+         <p><b>Điểm đánh giá:</b> ${m.score}/99 • <b>AnTuTu:</b> ${(m.antutu / 1e6).toFixed(2)}M</p>
+         <p><b>Camera:</b> ${game.camera.lenses.join(', ')}</p>
+         <p><b>Phụ kiện trang bị:</b> ${game.accessories.length} món</p>`
+      );
+    });
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.onclick = () => {
+        auditoriumGroup.visible = btn.dataset.cam === 'stage';
+        if (btn.dataset.cam === 'front') { camera.position.set(0, 0, 4.8); controls.target.set(0, 0, 0); }
+        if (btn.dataset.cam === 'back') { camera.position.set(0, 0, -4.8); controls.target.set(0, 0, 0); }
+        if (btn.dataset.cam === 'edge') { camera.position.set(3.2, 0.1, 1.4); controls.target.set(0, 0, 0); }
+        if (btn.dataset.cam === 'stage') { updateStageSpecScreen(); camera.position.set(0, 0.35, 3.6); controls.target.set(0, 0.25, -2.5); }
+      };
+    });
+
+    document.getElementById('modal-close').onclick = closeModal;
+    document.getElementById('modal-backdrop').onclick = e => { if (e.target.id === 'modal-backdrop') closeModal(); };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!auditoriumGroup.visible) {
+        phoneGroup.rotation.y += 0.003;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      loadGameState();
+      rebuildPhone3D();
+      renderAll();
+      animate();
+    };
+  </script>
+</body>
+</html>
