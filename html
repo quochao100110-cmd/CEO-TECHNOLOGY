@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smartphone Tycoon 3D - CEO Edition</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: rgba(16, 22, 34, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #3b82f6;
+      --accent2: #10b981;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172033, var(--bg));
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge, .stats-bar {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-badge h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .stat strong {
+      font-size: 15px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .stat strong.money { color: #34d399; }
+    .stat strong.rep { color: #fbbf24; }
+
+    /* Side Control Panel */
+    .panel {
+      position: fixed;
+      top: 78px;
+      left: 16px;
+      bottom: 16px;
+      width: 370px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 12px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-content.active { display: flex; }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    input[type="text"], input[type="number"], select {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    input[type="color"] {
+      width: 100%;
+      height: 32px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+    .chip-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .chip-btn.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.25);
+      color: #fff;
+    }
+
+    .cam-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .cam-item button {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    /* Logo Studio Canvas */
+    #logo-canvas {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: crosshair;
+      width: 100%;
+      height: 170px;
+      display: block;
+    }
+
+    /* Partner Cards */
+    .partner-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .partner-card.signed {
+      border-color: rgba(16, 185, 129, 0.6);
+      background: rgba(16, 185, 129, 0.09);
+    }
+    .partner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .partner-name { font-weight: 800; font-size: 14px; }
+    .partner-cat {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    .partner-desc { font-size: 11.5px; color: var(--muted); }
+    .partner-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .partner-btn.signed {
+      background: var(--accent2);
+      cursor: default;
+    }
+
+    /* Footer Launch Bar */
+    .panel-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .summary-row strong { color: var(--text); }
+    .launch-btn {
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      border: none;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .launch-btn:hover { filter: brightness(1.08); }
+    .launch-btn:active { transform: scale(0.98); }
+
+    /* Right Hint & Log */
+    .view-controls {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+    .small-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+
+    /* Modal Report */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 420px;
+      max-width: 92vw;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { font-size: 18px; }
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .report-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .report-box strong {
+      display: block;
+      font-size: 16px;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    @media (max-width: 820px) {
+      .panel {
+        top: auto;
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+        height: 46vh;
+      }
+      .view-controls { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD -->
+  <div class="hud-top">
+    <div class="brand-badge">
+      <div>
+        <h1>SMARTPHONE TYCOON 3D</h1>
+        <div style="font-size:11px; color:var(--muted)">CEO Mode • Kéo chuột xoay 3D • Cuộn để zoom</div>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat">Vốn công ty<strong class="money" id="hud-cash">$2,500,000</strong></div>
+      <div class="stat">Danh tiếng<strong class="rep" id="hud-rep">50 / 100</strong></div>
+      <div class="stat">Sản phẩm<strong id="hud-models">0</strong></div>
+      <div class="stat">Đối tác<strong id="hud-partners">0 / 8</strong></div>
+    </div>
+  </div>
+
+  <!-- Control Panel -->
+  <aside class="panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="design">Thiết kế</button>
+      <button class="tab-btn" data-tab="camera">Camera</button>
+      <button class="tab-btn" data-tab="logo">Logo</button>
+      <button class="tab-btn" data-tab="partners">Đối tác</button>
+    </div>
+
+    <!-- Tab 1: Design & Material -->
+    <div class="tab-content active" id="tab-design">
+      <label class="field">
+        Tên sản phẩm
+        <input type="text" id="phone-name" value="Aether Ultra 1" maxlength="24" />
+      </label>
+
+      <div>
+        <div class="section-title">Vật liệu khung & mặt lưng</div>
+        <div class="grid-2" id="material-grid">
+          <button class="chip-btn selected" data-mat="titanium">Titanium Cấp 5</button>
+          <button class="chip-btn" data-mat="metal">Kim loại (Thép)</button>
+          <button class="chip-btn" data-mat="aluminum">Nhôm Anodized</button>
+          <button class="chip-btn" data-mat="fiberglass">Sợi thủy tinh</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          Màu mặt lưng
+          <input type="color" id="body-color" value="#1e293b" />
+        </label>
+        <label class="field">
+          Màu viền khung
+          <input type="color" id="frame-color" value="#94a3b8" />
+        </label>
+      </div>
+
+      <label class="field">
+        Độ dày máy (<span id="thick-val">8.2</span> mm)
+        <input type="range" id="phone-thickness" min="6.5" max="11.0" step="0.1" value="8.2" />
+      </label>
+
+      <label class="field">
+        Giá bán lẻ (USD)
+        <input type="number" id="retail-price" value="1099" min="299" max="2999" step="50" />
+      </label>
+    </div>
+
+    <!-- Tab 2: Camera Designer -->
+    <div class="tab-content" id="tab-camera">
+      <div>
+        <div class="section-title">Kiểu cụm camera</div>
+        <div class="grid-3" id="cam-layout-grid">
+          <button class="chip-btn selected" data-layout="island">Đảo vuông</button>
+          <button class="chip-btn" data-layout="circle">Tròn Flagship</button>
+          <button class="chip-btn" data-layout="vertical">Dọc tối giản</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          Màu cụm camera
+          <input type="color" id="cam-island-color" value="#0f172a" />
+        </label>
+        <label class="field">
+          Viền ống kính
+          <input type="color" id="cam-ring-color" value="#cbd5e1" />
+        </label>
+      </div>
+
+      <div>
+        <div class="section-title">Thêm ống kính tự do</div>
+        <div class="grid-2">
+          <button class="chip-btn" id="add-main">+ Chính (50MP)</button>
+          <button class="chip-btn" id="add-ultrawide">+ Góc rộng (48MP)</button>
+          <button class="chip-btn" id="add-tele">+ Tele 3x (64MP)</button>
+          <button class="chip-btn" id="add-periscope">+ Tele Kính tiềm vọng 10x</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Danh sách ống kính hiện tại (<span id="lens-count">3</span>/6)</div>
+        <div id="lens-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Logo Studio -->
+    <div class="tab-content" id="tab-logo">
+      <div class="section-title">Vẽ Logo hãng (hiển thị trực tiếp trên lưng 3D)</div>
+      <canvas id="logo-canvas" width="320" height="170"></canvas>
+
+      <div class="grid-2">
+        <label class="field">
+          Màu bút vẽ
+          <input type="color" id="logo-color" value="#ffffff" />
+        </label>
+        <label class="field">
+          Cỡ nét (<span id="brush-val">5</span>px)
+          <input type="range" id="logo-brush" min="2" max="18" value="5" />
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <button class="chip-btn" id="logo-clear">Xóa bảng vẽ</button>
+        <button class="chip-btn" id="logo-apply" style="background:rgba(59,130,246,0.3); border-color:var(--accent)">In lên mặt lưng 3D</button>
+      </div>
+
+      <label class="field">
+        Hoặc chèn chữ Logo nhanh
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="logo-text-input" placeholder="VD: NOVA" style="flex:1" maxlength="10" />
+          <button class="chip-btn" id="logo-text-btn" style="padding:0 12px;">Chèn</button>
+        </div>
+      </label>
+    </div>
+
+    <!-- Tab 4: Partners & Contracts -->
+    <div class="tab-content" id="tab-partners">
+      <div class="section-title">Ký hợp đồng công nghệ với các hãng lớn</div>
+      <div id="partners-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+
+    <!-- Footer Launch -->
+    <div class="panel-footer">
+      <div class="summary-row">
+        <span>Chi phí sản xuất / máy:</span>
+        <strong id="sum-unit-cost">$340</strong>
+      </div>
+      <div class="summary-row">
+        <span>Điểm chất lượng dự kiến:</span>
+        <strong id="sum-score">72 / 100</strong>
+      </div>
+      <button class="launch-btn" id="launch-btn">RA MẮT SẢN PHẨM & MỞ BÁN</button>
+    </div>
+  </aside>
+
+  <div class="view-controls">
+    <button class="small-btn" id="btn-front">Mặt trước</button>
+    <button class="small-btn" id="btn-back">Mặt sau</button>
+    <button class="small-btn" id="btn-spin">Tự xoay: BẬT</button>
+  </div>
+
+  <!-- Launch Report Modal -->
+  <div class="modal-backdrop" id="report-modal">
+    <div class="modal">
+      <h2 id="rep-title">Báo cáo ra mắt</h2>
+      <p id="rep-sub" style="font-size:12.5px; color:var(--muted)"></p>
+      <div class="report-grid">
+        <div class="report-box">Số máy bán ra<strong id="rep-units">0</strong></div>
+        <div class="report-box">Doanh thu<strong id="rep-rev" style="color:#34d399">$0</strong></div>
+        <div class="report-box">Lợi nhuận ròng<strong id="rep-profit">$0</strong></div>
+        <div class="report-box">Điểm đánh giá<strong id="rep-rating" style="color:#fbbf24">0/100</strong></div>
+      </div>
+      <button class="launch-btn" id="close-modal">Tiếp tục điều hành</button>
+    </div>
+  </div>
+
+  <!-- Three.js & OrbitControls via CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ================= GAME STATE =================
+    const state = {
+      cash: 2500000,
+      reputation: 50,
+      modelsLaunched: 0,
+      material: 'titanium',
+      bodyColor: '#1e293b',
+      frameColor: '#94a3b8',
+      thickness: 8.2,
+      camLayout: 'island',
+      camIslandColor: '#0f172a',
+      camRingColor: '#cbd5e1',
+      lenses: [
+        { type: 'main', label: 'Camera Chính 50MP', cost: 42, score: 12 },
+        { type: 'ultrawide', label: 'Góc rộng 48MP', cost: 28, score: 8 },
+        { type: 'tele', label: 'Tele 3x 64MP', cost: 48, score: 14 }
+      ],
+      partners: [
+        { id: 'zeiss', name: 'ZEISS', cat: 'Ống kính', cost: 350000, unitCost: 22, score: 11, rep: 8, desc: 'Lớp phủ T* chống lóa cao cấp, in chữ ZEISS trên cụm camera.', signed: false },
+        { id: 'hasselblad', name: 'HASSELBLAD', cat: 'Màu sắc', cost: 320000, unitCost: 18, score: 10, rep: 7, desc: 'Thuật toán cân chỉnh màu tự nhiên, nâng tầm thương hiệu.', signed: false },
+        { id: 'sony', name: 'SONY', cat: 'Cảm biến', cost: 400000, unitCost: 30, score: 13, rep: 6, desc: 'Cảm biến Lytia 1-inch thế hệ mới chụp đêm xuất sắc.', signed: false },
+        { id: 'samsung', name: 'SAMSUNG', cat: 'Màn hình', cost: 380000, unitCost: 35, score: 11, rep: 5, desc: 'Tấm nền OLED LTPO 120Hz siêu sáng, viền mỏng.', signed: false },
+        { id: 'tcl', name: 'TCL', cat: 'Màn hình', cost: 180000, unitCost: 12, score: 6, rep: 3, desc: 'Tấm nền OLED tiết kiệm chi phí, tối ưu lợi nhuận.', signed: false },
+        { id: 'tsmc', name: 'TSMC', cat: 'Sản xuất Chip', cost: 500000, unitCost: 25, score: 14, rep: 9, desc: 'Tiến trình 3nm tối tân, mát máy và tiết kiệm pin.', signed: false },
+        { id: 'snapdragon', name: 'SNAPDRAGON', cat: 'Vi xử lý', cost: 450000, unitCost: 48, score: 15, rep: 8, desc: 'Chip flagship hiệu năng đỉnh cao cho gaming & AI.', signed: false },
+        { id: 'mediatek', name: 'MEDIATEK', cat: 'Vi xử lý', cost: 260000, unitCost: 28, score: 10, rep: 4, desc: 'Chip Dimensity cân bằng hiệu năng/giá thành cực tốt.', signed: false }
+      ],
+      autoSpin: true
+    };
+
+    const MAT_CONFIG = {
+      titanium: { cost: 85, score: 18, metalness: 0.92, roughness: 0.24, clearcoat: 0.35 },
+      metal: { cost: 60, score: 13, metalness: 0.96, roughness: 0.16, clearcoat: 0.6 },
+      aluminum: { cost: 40, score: 10, metalness: 0.78, roughness: 0.35, clearcoat: 0.25 },
+      fiberglass: { cost: 28, score: 8, metalness: 0.15, roughness: 0.52, clearcoat: 0.5 }
+    };
+
+    // ================= THREE.JS SCENE =================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.6, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 4;
+    controls.maxDistance = 12;
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(5, 7, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 1.5);
+    rimLight.position.set(-6, 3, -5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0x34d399, 0.8);
+    fillLight.position.set(4, -5, -4);
+    scene.add(fillLight);
+
+    // Phone Root Group
+    const phoneGroup = new THREE.Group();
+    scene.add(phoneGroup);
+
+    // Floor glow ring
+    const ringGeo = new THREE.RingGeometry(1.7, 1.78, 64);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.35 });
+    const floorRing = new THREE.Mesh(ringGeo, ringMat);
+    floorRing.rotation.x = -Math.PI / 2;
+    floorRing.position.y = -2.3;
+    scene.add(floorRing);
+
+    // Shared Logo Texture from Canvas
+    const logoCanvas = document.getElementById('logo-canvas');
+    const logoCtx = logoCanvas.getContext('2d');
+    const logoTexture = new THREE.CanvasTexture(logoCanvas);
+    logoTexture.colorSpace = THREE.SRGBColorSpace;
+
+    // Initialize default logo
+    function drawDefaultLogo() {
+      logoCtx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+      logoCtx.fillStyle = '#ffffff';
+      logoCtx.font = 'bold 46px sans-serif';
+      logoCtx.textAlign = 'center';
+      logoCtx.textBaseline = 'middle';
+      logoCtx.fillText('AETHER', logoCanvas.width / 2, logoCanvas.height / 2);
+      logoTexture.needsUpdate = true;
+    }
+    drawDefaultLogo();
+
+    // Helper: create screen texture
+    function createScreenTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 1024;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 512, 1024);
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(0.5, '#1d4ed8');
+      g.addColorStop(1, '#0d9488');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 1024);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = 'bold 96px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('09:41', 256, 260);
+      ctx.font = '500 28px sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.fillText(document.getElementById('phone-name').value || 'Flagship 3D', 256, 320);
+
+      // Punch hole
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(256, 48, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Build / Rebuild 3D Phone
+    function buildPhone() {
+      while (phoneGroup.children.length > 0) {
+        const obj = phoneGroup.children[0];
+        phoneGroup.remove(obj);
+      }
+
+      const w = 2.15;
+      const h = 4.4;
+      const d = state.thickness / 30; // ~0.22 - 0.36
+      const matCfg = MAT_CONFIG[state.material];
+
+      // Frame / Body
+      const bodyGeo = new THREE.BoxGeometry(w, h, d);
+      const frameMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(state.frameColor),
+        metalness: matCfg.metalness,
+        roughness: matCfg.roughness,
+        clearcoat: matCfg.clearcoat
+      });
+      const bodyMesh = new THREE.Mesh(bodyGeo, frameMat);
+      phoneGroup.add(bodyMesh);
+
+      // Back Panel
+      const backGeo = new THREE.PlaneGeometry(w - 0.08, h - 0.08);
+      const backMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(state.bodyColor),
+        metalness: matCfg.metalness * 0.85,
+        roughness: matCfg.roughness + 0.05,
+        clearcoat: 0.7
+      });
+      const backMesh = new THREE.Mesh(backGeo, backMat);
+      backMesh.position.z = -d / 2 - 0.005;
+      backMesh.rotation.y = Math.PI;
+      phoneGroup.add(backMesh);
+
+      // Logo Plane on Back
+      const logoGeo = new THREE.PlaneGeometry(1.15, 0.62);
+      const logoMat = new THREE.MeshBasicMaterial({
+        map: logoTexture,
+        transparent: true,
+        opacity: 0.92
+      });
+      const logoMesh = new THREE.Mesh(logoGeo, logoMat);
+      logoMesh.position.set(0, -0.78, -d / 2 - 0.012);
+      logoMesh.rotation.y = Math.PI;
+      phoneGroup.add(logoMesh);
+
+      // Screen on Front
+      const screenGeo = new THREE.PlaneGeometry(w - 0.14, h - 0.16);
+      const screenMat = new THREE.MeshStandardMaterial({
+        map: createScreenTexture(),
+        roughness: 0.15,
+        metalness: 0.1
+      });
+      const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+      screenMesh.position.z = d / 2 + 0.006;
+      phoneGroup.add(screenMesh);
+
+      // Side Buttons
+      const btnGeo = new THREE.BoxGeometry(0.05, 0.45, 0.06);
+      const pwrBtn = new THREE.Mesh(btnGeo, frameMat);
+      pwrBtn.position.set(w / 2 + 0.02, 0.7, 0);
+      phoneGroup.add(pwrBtn);
+
+      const volBtn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.06), frameMat);
+      volBtn.position.set(w / 2 + 0.02, 1.45, 0);
+      phoneGroup.add(volBtn);
+
+      // Camera Module on Back (z negative)
+      const camGroup = new THREE.Group();
+      const islandMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(state.camIslandColor),
+        metalness: 0.75,
+        roughness: 0.2,
+        clearcoat: 0.8
+      });
+
+      let islandMesh;
+      if (state.camLayout === 'island') {
+        islandMesh = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.15, 0.09), islandMat);
+        islandMesh.position.set(-0.42, 1.42, -d / 2 - 0.045);
+      } else if (state.camLayout === 'circle') {
+        islandMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.1, 40), islandMat);
+        islandMesh.rotation.x = Math.PI / 2;
+        islandMesh.position.set(0, 1.25, -d / 2 - 0.05);
+      } else {
+        islandMesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.65, 0.09), islandMat);
+        islandMesh.position.set(-0.62, 1.2, -d / 2 - 0.045);
+      }
+      camGroup.add(islandMesh);
+
+      // Partner branding badge on camera island
+      const optPartner = state.partners.find(p => p.signed && (p.id === 'zeiss' || p.id === 'hasselblad'));
+      if (optPartner) {
+        const bc = document.createElement('canvas');
+        bc.width = 256; bc.height = 64;
+        const bctx = bc.getContext('2d');
+        bctx.fillStyle = optPartner.id === 'zeiss' ? '#60a5fa' : '#f59e0b';
+        bctx.font = 'bold 34px sans-serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText(optPartner.name, 128, 32);
+        const bTex = new THREE.CanvasTexture(bc);
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.62, 0.16),
+          new THREE.MeshBasicMaterial({ map: bTex, transparent: true })
+        );
+        badge.rotation.y = Math.PI;
+        badge.position.set(
+          state.camLayout === 'circle' ? 0 : islandMesh.position.x,
+          islandMesh.position.y - (state.camLayout === 'vertical' ? 0.68 : 0.45),
+          -d / 2 - 0.105
+        );
+        camGroup.add(badge);
+      }
+
+      // Lenses
+      const ringMatL = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(state.camRingColor),
+        metalness: 0.9,
+        roughness: 0.2
+      });
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x050a14,
+        metalness: 0.9,
+        roughness: 0.05,
+        clearcoat: 1
+      });
+
+      state.lenses.forEach((lens, idx) => {
+        const isPeriscope = lens.type === 'periscope';
+        const isMain = lens.type === 'main';
+        const radius = isMain ? 0.19 : 0.145;
+
+        const lensHolder = new THREE.Group();
+        if (isPeriscope) {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.08), ringMatL);
+          const inner = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.09), glassMat);
+          lensHolder.add(housing, inner);
+        } else {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius + 0.015, 0.08, 32), ringMatL);
+          ring.rotation.x = Math.PI / 2;
+          const glass = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.72, radius * 0.72, 0.09, 32), glassMat);
+          glass.rotation.x = Math.PI / 2;
+          const dot = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.25, radius * 0.25, 0.095, 24),
+            new THREE.MeshBasicMaterial({ color: lens.type === 'tele' ? 0x1d4ed8 : 0x0ea5e9 })
+          );
+          dot.rotation.x = Math.PI / 2;
+          lensHolder.add(ring, glass, dot);
+        }
+
+        // Position based on layout
+        let lx = 0, ly = 0;
+        if (state.camLayout === 'island') {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          lx = islandMesh.position.x + (col === 0 ? -0.24 : 0.24);
+          ly = islandMesh.position.y + 0.32 - row * 0.34;
+        } else if (state.camLayout === 'circle') {
+          const angle = (idx / Math.max(state.lenses.length, 1)) * Math.PI * 2;
+          const r = state.lenses.length === 1 ? 0 : 0.32;
+          lx = islandMesh.position.x + Math.cos(angle) * r;
+          ly = islandMesh.position.y + Math.sin(angle) * r;
+        } else {
+          lx = islandMesh.position.x;
+          ly = islandMesh.position.y + 0.56 - idx * 0.25;
+        }
+        lensHolder.position.set(lx, ly, -d / 2 - 0.11);
+        camGroup.add(lensHolder);
+      });
+
+      phoneGroup.add(camGroup);
+    }
+
+    // ================= UI LOGIC =================
+    function calculateStats() {
+      const matCfg = MAT_CONFIG[state.material];
+      let unitCost = 180 + matCfg.cost;
+      let score = 30 + matCfg.score;
+
+      state.lenses.forEach(l => {
+        unitCost += l.cost;
+        score += l.score;
+      });
+      state.partners.filter(p => p.signed).forEach(p => {
+        unitCost += p.unitCost;
+        score += p.score;
+      });
+      score = Math.min(100, Math.round(score));
+      return { unitCost, score };
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-cash').textContent = '$' + state.cash.toLocaleString('en-US');
+      document.getElementById('hud-rep').textContent = `${state.reputation} / 100`;
+      document.getElementById('hud-models').textContent = state.modelsLaunched;
+      const signedCount = state.partners.filter(p => p.signed).length;
+      document.getElementById('hud-partners').textContent = `${signedCount} / ${state.partners.length}`;
+
+      const { unitCost, score } = calculateStats();
+      document.getElementById('sum-unit-cost').textContent = `$${unitCost}`;
+      document.getElementById('sum-score').textContent = `${score} / 100`;
+    }
+
+    function renderLensList() {
+      const list = document.getElementById('lens-list');
+      document.getElementById('lens-count').textContent = state.lenses.length;
+      list.innerHTML = '';
+      state.lenses.forEach((lens, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cam-item';
+        div.innerHTML = `<span>${lens.label} <small style="color:var(--muted)">(+$${lens.cost})</small></span>`;
+        const btn = document.createElement('button');
+        btn.textContent = 'Xóa';
+        btn.onclick = () => {
+          if (state.lenses.length <= 1) return alert('Cần ít nhất 1 camera!');
+          state.lenses.splice(idx, 1);
+          renderLensList();
+          buildPhone();
+          updateHUD();
+        };
+        div.appendChild(btn);
+        list.appendChild(div);
+      });
+    }
+
+    function renderPartners() {
+      const list = document.getElementById('partners-list');
+      list.innerHTML = '';
+      state.partners.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'partner-card' + (p.signed ? ' signed' : '');
+        card.innerHTML = `
+          <div class="partner-top">
+            <span class="partner-name">${p.name}</span>
+            <span class="partner-cat">${p.cat}</span>
+          </div>
+          <div class="partner-desc">${p.desc}</div>
+          <div style="font-size:11px; color:#cbd5e1;">
+            Phí ký: <strong>$${p.cost.toLocaleString('en-US')}</strong> • +${p.score} điểm • +${p.rep} uy tín
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = 'partner-btn' + (p.signed ? ' signed' : '');
+        btn.textContent = p.signed ? 'Đã ký hợp đồng' : 'Ký hợp đồng hợp tác';
+        btn.onclick = () => {
+          if (p.signed) return;
+          if (state.cash < p.cost) return alert('Không đủ vốn công ty để ký hợp đồng này!');
+          state.cash -= p.cost;
+          state.reputation = Math.min(100, state.reputation + p.rep);
+          p.signed = true;
+          renderPartners();
+          buildPhone();
+          updateHUD();
+        };
+        card.appendChild(btn);
+        list.appendChild(card);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Material buttons
+    document.querySelectorAll('#material-grid .chip-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#material-grid .chip-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.material = btn.dataset.mat;
+        buildPhone();
+        updateHUD();
+      };
+    });
+
+    // Camera layout buttons
+    document.querySelectorAll('#cam-layout-grid .chip-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#cam-layout-grid .chip-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.camLayout = btn.dataset.layout;
+        buildPhone();
+      };
+    });
+
+    // Inputs
+    document.getElementById('phone-name').addEventListener('input', buildPhone);
+    document.getElementById('body-color').addEventListener('input', e => { state.bodyColor = e.target.value; buildPhone(); });
+    document.getElementById('frame-color').addEventListener('input', e => { state.frameColor = e.target.value; buildPhone(); });
+    document.getElementById('cam-island-color').addEventListener('input', e => { state.camIslandColor = e.target.value; buildPhone(); });
+    document.getElementById('cam-ring-color').addEventListener('input', e => { state.camRingColor = e.target.value; buildPhone(); });
+    document.getElementById('phone-thickness').addEventListener('input', e => {
+      state.thickness = parseFloat(e.target.value);
+      document.getElementById('thick-val').textContent = state.thickness.toFixed(1);
+      buildPhone();
+    });
+
+    // Add Lens Helpers
+    function addLens(type, label, cost, score) {
+      if (state.lenses.length >= 6) return alert('Tối đa 6 ống kính trên một cụm camera!');
+      state.lenses.push({ type, label, cost, score });
+      renderLensList();
+      buildPhone();
+      updateHUD();
+    }
+    document.getElementById('add-main').onclick = () => addLens('main', 'Camera Chính 50MP', 42, 12);
+    document.getElementById('add-ultrawide').onclick = () => addLens('ultrawide', 'Góc rộng 48MP', 28, 8);
+    document.getElementById('add-tele').onclick = () => addLens('tele', 'Tele 3x 64MP', 48, 14);
+    document.getElementById('add-periscope').onclick = () => addLens('periscope', 'Tele Tiềm vọng 10x', 72, 20);
+
+    // Logo Studio Drawing
+    let drawing = false;
+    function getPos(e) {
+      const r = logoCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - r.left) * (logoCanvas.width / r.width),
+        y: (clientY - r.top) * (logoCanvas.height / r.height)
+      };
+    }
+    logoCanvas.addEventListener('pointerdown', e => { drawing = true; const p = getPos(e); logoCtx.beginPath(); logoCtx.moveTo(p.x, p.y); });
+    logoCanvas.addEventListener('pointermove', e => {
+      if (!drawing) return;
+      const p = getPos(e);
+      logoCtx.strokeStyle = document.getElementById('logo-color').value;
+      logoCtx.lineWidth = parseInt(document.getElementById('logo-brush').value, 10);
+      logoCtx.lineCap = 'round';
+      logoCtx.lineJoin = 'round';
+      logoCtx.lineTo(p.x, p.y);
+      logoCtx.stroke();
+      logoTexture.needsUpdate = true;
+    });
+    window.addEventListener('pointerup', () => drawing = false);
+    document.getElementById('logo-brush').addEventListener('input', e => {
+      document.getElementById('brush-val').textContent = e.target.value;
+    });
+    document.getElementById('logo-clear').onclick = () => {
+      logoCtx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+      logoTexture.needsUpdate = true;
+    };
+    document.getElementById('logo-apply').onclick = () => {
+      logoTexture.needsUpdate = true;
+      camera.position.set(0, 0.4, -6.5);
+      controls.update();
+    };
+    document.getElementById('logo-text-btn').onclick = () => {
+      const txt = document.getElementById('logo-text-input').value.trim();
+      if (!txt) return;
+      logoCtx.clearRect(0, 0, logoCanvas.width, logoCanvas.height);
+      logoCtx.fillStyle = document.getElementById('logo-color').value;
+      logoCtx.font = 'bold 54px sans-serif';
+      logoCtx.textAlign = 'center';
+      logoCtx.textBaseline = 'middle';
+      logoCtx.fillText(txt.toUpperCase(), logoCanvas.width / 2, logoCanvas.height / 2);
+      logoTexture.needsUpdate = true;
+    };
+
+    // View Controls
+    document.getElementById('btn-front').onclick = () => { state.autoSpin = false; document.getElementById('btn-spin').textContent = 'Tự xoay: TẮT'; camera.position.set(0, 0.4, 7.2); controls.update(); };
+    document.getElementById('btn-back').onclick = () => { state.autoSpin = false; document.getElementById('btn-spin').textContent = 'Tự xoay: TẮT'; camera.position.set(0, 0.4, -7.2); controls.update(); };
+    document.getElementById('btn-spin').onclick = e => {
+      state.autoSpin = !state.autoSpin;
+      e.target.textContent = 'Tự xoay: ' + (state.autoSpin ? 'BẬT' : 'TẮT');
+    };
+
+    // Launch Product Simulation
+    document.getElementById('launch-btn').onclick = () => {
+      const name = document.getElementById('phone-name').value.trim() || 'Aether Flagship';
+      const price = Math.max(199, parseInt(document.getElementById('retail-price').value, 10) || 999);
+      const { unitCost, score } = calculateStats();
+      const rdCost = 180000;
+      if (state.cash < rdCost) return alert('Cần ít nhất $180,000 chi phí R&D & Marketing để ra mắt sản phẩm!');
+
+      const valueRatio = Math.max(0.35, Math.min(1.6, (score * 12) / price));
+      const demand = Math.round((800 + state.reputation * 28 + score * 22) * valueRatio * (0.85 + Math.random() * 0.3));
+      const revenue = demand * price;
+      const totalCost = demand * unitCost + rdCost;
+      const profit = revenue - totalCost;
+
+      state.cash += profit;
+      state.modelsLaunched += 1;
+      state.reputation = Math.max(10, Math.min(100, state.reputation + (score >= 75 ? 4 : score >= 55 ? 2 : -1)));
+
+      document.getElementById('rep-title').textContent = `Ra mắt thành công: ${name}`;
+      document.getElementById('rep-sub').textContent = `Giá bán $${price} • Chi phí sản xuất $${unitCost}/máy • R&D $${rdCost.toLocaleString('en-US')}`;
+      document.getElementById('rep-units').textContent = demand.toLocaleString('en-US');
+      document.getElementById('rep-rev').textContent = '$' + revenue.toLocaleString('en-US');
+      const profitEl = document.getElementById('rep-profit');
+      profitEl.textContent = (profit >= 0 ? '+$' : '-$') + Math.abs(profit).toLocaleString('en-US');
+      profitEl.style.color = profit >= 0 ? '#34d399' : '#f87171';
+      document.getElementById('rep-rating').textContent = `${score} / 100`;
+
+      document.getElementById('report-modal').classList.add('open');
+      updateHUD();
+    };
+    document.getElementById('close-modal').onclick = () => {
+      document.getElementById('report-modal').classList.remove('open');
+    };
+
+    // Init
+    renderLensList();
+    renderPartners();
+    buildPhone();
+    updateHUD();
+
+    // Start angled slightly toward the back so player sees camera & logo
+    phoneGroup.rotation.y = Math.PI - 0.5;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (state.autoSpin) {
+        phoneGroup.rotation.y += 0.006;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
